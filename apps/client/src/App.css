@@ -581,3 +581,86 @@ h1 {
     position: static;
   }
 }
+
+.projects-page {
+  max-width: 1280px;
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.field input {
+  width: 100%;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  color: #f5f7fb;
+  background: rgba(8, 10, 16, 0.62);
+  outline: none;
+  padding: 0 14px;
+}
+
+.field input:focus {
+  border-color: rgba(124, 92, 255, 0.6);
+  box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.14);
+}
+
+.project-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.project-card {
+  min-height: 190px;
+  border-radius: 22px;
+  padding: 18px;
+  background: rgba(8, 10, 16, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.project-type {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(124, 92, 255, 0.14);
+  color: #d9ddff;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.project-card h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.project-card p {
+  color: #aeb6c8;
+  line-height: 1.7;
+  font-size: 13px;
+}
+
+.project-footer {
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #8d95a8;
+  font-size: 12px;
+}
+
+@media (max-width: 1080px) {
+  .projects-grid,
+  .project-list {
+    grid-template-columns: 1fr;
+  }
+}

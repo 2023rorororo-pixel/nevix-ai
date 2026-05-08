@@ -2,7 +2,7 @@ import cors from "cors";
 import express from "express";
 import { desc } from "drizzle-orm";
 import { db, initializeDatabase } from "./db/index.js";
-import { generationTasks } from "./db/schema.js";
+import { generationTasks, projects } from "./db/schema.js";
 import { MockProvider } from "./providers/mock-provider.js";
 
 const app = express();
@@ -20,6 +20,12 @@ type TextGenerationRequest = {
   template?: string;
   tone?: string;
 };
+
+type CreateProjectRequest = {
+    name?: string;
+    type?: string;
+    description?: string;
+  };
 
 app.get("/health", (_req, res) => {
   res.json({
@@ -69,6 +75,40 @@ app.post("/api/mock/text", (req, res) => {
 
   res.json(result);
 });
+
+app.get("/api/projects", (_req, res) => {
+    const rows = db
+      .select()
+      .from(projects)
+      .orderBy(desc(projects.updatedAt))
+      .all();
+  
+    res.json({
+      projects: rows,
+    });
+  });
+  
+  app.post("/api/projects", (req, res) => {
+    const body = req.body as CreateProjectRequest;
+  
+    const now = new Date().toISOString();
+  
+    const project = {
+      id: `project_${Date.now()}`,
+      name: body.name?.trim() || "未命名项目",
+      type: body.type || "game_ads",
+      description: body.description?.trim() || null,
+      localPath: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+  
+    db.insert(projects).values(project).run();
+  
+    res.json({
+      project,
+    });
+  });
 
 app.get("/api/tasks", (_req, res) => {
   const tasks = db

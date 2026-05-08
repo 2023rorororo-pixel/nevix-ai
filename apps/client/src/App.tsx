@@ -23,6 +23,17 @@ type TextResult = {
   content: string;
 };
 
+type Project = {
+  id: string;
+  name: string;
+  type: string;
+  description: string | null;
+  localPath: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+
 type GenerationTask = {
   id: string;
   workflowType: string;
@@ -135,6 +146,12 @@ function App() {
   const [textResults, setTextResults] = useState<TextResult[]>([]);
   const [historyTasks, setHistoryTasks] = useState<GenerationTask[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+  const [projectName, setProjectName] = useState("");
+  const [projectType, setProjectType] = useState("game_ads");
+  const [projectDescription, setProjectDescription] = useState("");
+
 
   const handleGenerateText = async () => {
     setIsGenerating(true);
@@ -197,6 +214,54 @@ function App() {
     }
   };
 
+  const loadProjects = async () => {
+    setIsLoadingProjects(true);
+  
+    try {
+      const response = await fetch("http://localhost:8787/api/projects");
+  
+      if (!response.ok) {
+        throw new Error(`Failed to load projects: ${response.status}`);
+      }
+  
+      const data = await response.json();
+      setProjects(data.projects);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsLoadingProjects(false);
+    }
+  };
+  
+  const createProject = async () => {
+    if (!projectName.trim()) {
+      return;
+    }
+  
+    try {
+      const response = await fetch("http://localhost:8787/api/projects", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: projectName,
+          type: projectType,
+          description: projectDescription,
+        }),
+      });
+  
+      if (!response.ok) {
+        throw new Error(`Failed to create project: ${response.status}`);
+      }
+  
+      setProjectName("");
+      setProjectDescription("");
+      await loadProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  };
   const navItems = [
     { page: "dashboard" as Page, label: "首页", icon: LayoutDashboard },
     { page: "projects" as Page, label: "项目", icon: FolderOpen },
@@ -225,12 +290,16 @@ function App() {
                 key={item.page}
                 className={`nav-item ${activePage === item.page ? "active" : ""}`}
                 onClick={() => {
-                   setActivePage(item.page);
-
-                    if (item.page === "history") {
-                       void loadHistoryTasks();
-                     }
-                  }}
+                  setActivePage(item.page);
+                
+                  if (item.page === "history") {
+                    void loadHistoryTasks();
+                  }
+                
+                  if (item.page === "projects" || item.page === "dashboard") {
+                    void loadProjects();
+                  }
+                }}
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
@@ -314,17 +383,30 @@ function App() {
                 </div>
 
                 <div className="list">
-                  {recentProjects.map((project) => (
-                    <div className="list-item" key={project.name}>
-                      <div>
-                        <h4>{project.name}</h4>
-                        <p>
-                          {project.type} · {project.count} 个生成任务
-                        </p>
-                      </div>
-                      <span>{project.updatedAt}</span>
-                    </div>
-                  ))}
+                {projects.length === 0 &&
+  recentProjects.map((project) => (
+    <div className="list-item" key={project.name}>
+      <div>
+        <h4>{project.name}</h4>
+        <p>
+          {project.type} · {project.count} 个生成任务
+        </p>
+      </div>
+      <span>{project.updatedAt}</span>
+    </div>
+  ))}
+
+{projects.slice(0, 5).map((project) => (
+  <div className="list-item" key={project.id}>
+    <div>
+      <h4>{project.name}</h4>
+      <p>
+        {project.type} · {project.description || "暂无描述"}
+      </p>
+    </div>
+    <span>{new Date(project.updatedAt).toLocaleDateString()}</span>
+  </div>
+))}
                 </div>
               </div>
 
@@ -466,6 +548,98 @@ function App() {
           </section>
         )}
 
+{activePage === "projects" && (
+  <section className="projects-page">
+    <header className="topbar">
+      <div>
+        <div className="eyebrow">Projects / SQLite projects</div>
+        <h1>项目管理</h1>
+      </div>
+      <button className="secondary-button" onClick={loadProjects}>
+        <RefreshCcw size={16} />
+        刷新
+      </button>
+    </header>
+
+    <div className="projects-grid">
+      <div className="panel">
+        <div className="section-header">
+          <h3>新建项目</h3>
+          <span>写入 projects 表</span>
+        </div>
+
+        <label className="field">
+          <span>项目名称</span>
+          <input
+            value={projectName}
+            onChange={(event) => setProjectName(event.target.value)}
+            placeholder="例如：Kapon 游戏广告测试"
+          />
+        </label>
+
+        <label className="field">
+          <span>项目类型</span>
+          <select
+            value={projectType}
+            onChange={(event) => setProjectType(event.target.value)}
+          >
+            <option value="game_ads">游戏广告</option>
+            <option value="social_content">社媒内容</option>
+            <option value="ecommerce">电商素材</option>
+            <option value="comic">漫剧内容</option>
+            <option value="other">其他</option>
+          </select>
+        </label>
+
+        <label className="field">
+          <span>项目描述</span>
+          <textarea
+            value={projectDescription}
+            onChange={(event) => setProjectDescription(event.target.value)}
+            placeholder="简单描述这个项目要生成什么内容。"
+          />
+        </label>
+
+        <button className="primary-button full-button" onClick={createProject}>
+          <FolderOpen size={18} />
+          创建项目
+        </button>
+      </div>
+
+      <div className="panel">
+        <div className="section-header">
+          <h3>本地项目列表</h3>
+          <span>{isLoadingProjects ? "加载中..." : `${projects.length} 个项目`}</span>
+        </div>
+
+        {projects.length === 0 && !isLoadingProjects && (
+          <div className="empty-state small-empty">
+            <FolderOpen size={32} />
+            <h3>还没有项目</h3>
+            <p>先创建一个项目。后续文案、图片、视频任务都会归档到项目里。</p>
+          </div>
+        )}
+
+        <div className="project-list">
+          {projects.map((project) => (
+            <article className="project-card" key={project.id}>
+              <div>
+                <div className="project-type">{project.type}</div>
+                <h3>{project.name}</h3>
+                <p>{project.description || "暂无项目描述"}</p>
+              </div>
+              <div className="project-footer">
+                <span>创建：{new Date(project.createdAt).toLocaleDateString()}</span>
+                <span>更新：{new Date(project.updatedAt).toLocaleDateString()}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
 {activePage === "history" && (
   <section className="history-page">
     <header className="topbar">
@@ -530,6 +704,7 @@ function App() {
 )}
 
 {activePage !== "dashboard" &&
+  activePage !== "projects" &&
   activePage !== "text" &&
   activePage !== "history" && (
     <section className="placeholder-page">
