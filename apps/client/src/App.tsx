@@ -23,6 +23,23 @@ type TextResult = {
   content: string;
 };
 
+type GenerationTask = {
+  id: string;
+  workflowType: string;
+  provider: string;
+  prompt: string;
+  inputParams: {
+    template?: string;
+    tone?: string;
+  };
+  status: string;
+  resultText: TextResult[] | null;
+  creditsCost: number;
+  cloudSyncStatus: string;
+  createdAt: string;
+  completedAt: string | null;
+};
+
 const quickActions = [
   {
     page: "text" as Page,
@@ -116,6 +133,8 @@ function App() {
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [textResults, setTextResults] = useState<TextResult[]>([]);
+  const [historyTasks, setHistoryTasks] = useState<GenerationTask[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
   const handleGenerateText = async () => {
     setIsGenerating(true);
@@ -141,6 +160,8 @@ function App() {
       const data = await response.json();
   
       setTextResults(data.results);
+      await loadHistoryTasks();
+
     } catch (error) {
       console.error(error);
   
@@ -154,6 +175,25 @@ function App() {
       ]);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const loadHistoryTasks = async () => {
+    setIsLoadingHistory(true);
+  
+    try {
+      const response = await fetch("http://localhost:8787/api/tasks");
+  
+      if (!response.ok) {
+        throw new Error(`Failed to load tasks: ${response.status}`);
+      }
+  
+      const data = await response.json();
+      setHistoryTasks(data.tasks);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsLoadingHistory(false);
     }
   };
 
@@ -184,7 +224,13 @@ function App() {
               <button
                 key={item.page}
                 className={`nav-item ${activePage === item.page ? "active" : ""}`}
-                onClick={() => setActivePage(item.page)}
+                onClick={() => {
+                   setActivePage(item.page);
+
+                    if (item.page === "history") {
+                       void loadHistoryTasks();
+                     }
+                  }}
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
@@ -420,15 +466,80 @@ function App() {
           </section>
         )}
 
-        {activePage !== "dashboard" && activePage !== "text" && (
-          <section className="placeholder-page">
-            <div className="empty-state">
-              <Sparkles size={36} />
-              <h3>{navItems.find((item) => item.page === activePage)?.label}</h3>
-              <p>这个页面已预留，后续 Sprint 会继续实现。</p>
+{activePage === "history" && (
+  <section className="history-page">
+    <header className="topbar">
+      <div>
+        <div className="eyebrow">History / SQLite generation_tasks</div>
+        <h1>生成历史</h1>
+      </div>
+      <button className="secondary-button" onClick={loadHistoryTasks}>
+        <RefreshCcw size={16} />
+        刷新
+      </button>
+    </header>
+
+    <div className="panel">
+      <div className="section-header">
+        <h3>本地任务记录</h3>
+        <span>{isLoadingHistory ? "加载中..." : `${historyTasks.length} 条记录`}</span>
+      </div>
+
+      {historyTasks.length === 0 && !isLoadingHistory && (
+        <div className="empty-state small-empty">
+          <History size={32} />
+          <h3>还没有历史任务</h3>
+          <p>先去「文案生成」页面生成一次内容，这里会读取 SQLite 里的 generation_tasks。</p>
+        </div>
+      )}
+
+      <div className="history-list">
+        {historyTasks.map((task) => (
+          <article className="history-card" key={task.id}>
+            <div className="history-card-main">
+              <div className="history-meta">
+                <span>{task.workflowType}</span>
+                <span>{task.provider}</span>
+                <span>{task.status}</span>
+                <span>{task.creditsCost} credit</span>
+              </div>
+
+              <h3>{task.inputParams.template || "文案生成任务"}</h3>
+              <p>{task.prompt}</p>
+
+              <div className="history-time">
+                创建时间：{new Date(task.createdAt).toLocaleString()}
+              </div>
             </div>
-          </section>
-        )}
+
+            <div className="history-result">
+              {task.resultText?.slice(0, 1).map((result) => (
+                <div key={result.id}>
+                  <strong>{result.title}</strong>
+                  <pre>{result.content}</pre>
+                </div>
+              ))}
+
+              {!task.resultText && <span>无结果</span>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+
+{activePage !== "dashboard" &&
+  activePage !== "text" &&
+  activePage !== "history" && (
+    <section className="placeholder-page">
+      <div className="empty-state">
+        <Sparkles size={36} />
+        <h3>{navItems.find((item) => item.page === activePage)?.label}</h3>
+        <p>这个页面已预留，后续 Sprint 会继续实现。</p>
+      </div>
+    </section>
+  )}
       </main>
     </div>
   );
