@@ -381,3 +381,203 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+.workflow-page {
+  max-width: 1280px;
+}
+
+.workflow-grid {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.workflow-form {
+  position: sticky;
+  top: 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.field span {
+  color: #aeb6c8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  color: #f5f7fb;
+  background: rgba(8, 10, 16, 0.62);
+  outline: none;
+}
+
+.field select {
+  height: 46px;
+  padding: 0 14px;
+}
+
+.field textarea {
+  min-height: 180px;
+  resize: vertical;
+  padding: 14px;
+  line-height: 1.7;
+}
+
+.field select:focus,
+.field textarea:focus {
+  border-color: rgba(124, 92, 255, 0.6);
+  box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.14);
+}
+
+.full-button {
+  width: 100%;
+  justify-content: center;
+}
+
+.secondary-button {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  padding: 11px 15px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f5f7fb;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.workflow-results {
+  min-height: 520px;
+}
+
+.empty-state {
+  min-height: 360px;
+  border-radius: 24px;
+  padding: 32px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  color: #aeb6c8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.empty-state h3 {
+  color: #f5f7fb;
+  font-size: 20px;
+}
+
+.empty-state p {
+  max-width: 520px;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.result-card {
+  border-radius: 24px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.result-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.result-card-header h4 {
+  font-size: 15px;
+}
+
+.result-card-header span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(33, 212, 253, 0.12);
+  color: #8ce8ff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.result-card pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #d8deea;
+  font-family: inherit;
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.result-actions button {
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.065);
+  color: #d8deea;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.result-actions button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.placeholder-page {
+  min-height: calc(100vh - 56px);
+  display: grid;
+  place-items: center;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1080px) {
+  .workflow-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-form {
+    position: static;
+  }
+}
