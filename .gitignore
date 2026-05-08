@@ -1,0 +1,31 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# env
+.env
+.env.local
+.env.*.local
+
+# build
+dist
+build
+out
+.next
+.vite
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# system
+.DS_Store
+
+# sqlite local db
+*.sqlite
+*.sqlite3
+*.db
+
+# electron
+release
