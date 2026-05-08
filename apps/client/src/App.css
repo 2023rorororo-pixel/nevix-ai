@@ -664,3 +664,47 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+.history-project {
+  margin-top: 12px;
+  color: #8ce8ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.settings-page {
+  max-width: 1280px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.settings-message {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(52, 211, 153, 0.12);
+  color: #a7f3d0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.settings-note {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #aeb6c8;
+  line-height: 1.7;
+  font-size: 13px;
+}
+
+@media (max-width: 1080px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}

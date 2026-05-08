@@ -1,8 +1,8 @@
 import cors from "cors";
 import express from "express";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, initializeDatabase } from "./db/index.js";
-import { generationTasks, projects } from "./db/schema.js";
+import { generationTasks, projects, settings } from "./db/schema.js";
 import { MockProvider } from "./providers/mock-provider.js";
 
 const app = express();
@@ -16,10 +16,11 @@ app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 
 type TextGenerationRequest = {
-  prompt?: string;
-  template?: string;
-  tone?: string;
-};
+    projectId?: string;
+    prompt?: string;
+    template?: string;
+    tone?: string;
+  };
 
 type CreateProjectRequest = {
     name?: string;
@@ -27,6 +28,65 @@ type CreateProjectRequest = {
     description?: string;
   };
 
+type UpdateSettingsRequest = {
+    provider?: string;
+    apiBaseUrl?: string;
+    apiKey?: string;
+    defaultSavePath?: string;
+    defaultImageRatio?: string;
+    defaultLanguage?: string;
+  };
+
+  const defaultSettings = {
+    provider: "MockProvider",
+    apiBaseUrl: "http://localhost:8787",
+    apiKey: "",
+    defaultSavePath: "",
+    defaultImageRatio: "1:1",
+    defaultLanguage: "zh-CN",
+  };
+  
+  function getSettingsMap() {
+    const rows = db.select().from(settings).all();
+    const map: Record<string, string> = { ...defaultSettings };
+  
+    for (const row of rows) {
+      map[row.key] = row.value;
+    }
+  
+    return map;
+  }
+  
+  function upsertSetting(key: string, value: string) {
+    const now = new Date().toISOString();
+  
+    const existing = db
+      .select()
+      .from(settings)
+      .where(eq(settings.key, key))
+      .get();
+  
+    if (existing) {
+      db.update(settings)
+        .set({
+          value,
+          updatedAt: now,
+        })
+        .where(eq(settings.key, key))
+        .run();
+  
+      return;
+    }
+  
+    db.insert(settings)
+      .values({
+        key,
+        value,
+        updatedAt: now,
+      })
+      .run();
+  }
+  
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
@@ -35,6 +95,8 @@ app.get("/health", (_req, res) => {
     time: new Date().toISOString(),
   });
 });
+
+
 
 app.post("/api/mock/text", (req, res) => {
   const body = req.body as TextGenerationRequest;
@@ -54,7 +116,7 @@ app.post("/api/mock/text", (req, res) => {
   db.insert(generationTasks)
     .values({
       id: result.taskId,
-      projectId: null,
+      projectId: body.projectId || null,
       workflowType: "text",
       provider: result.provider,
       prompt,
@@ -75,6 +137,38 @@ app.post("/api/mock/text", (req, res) => {
 
   res.json(result);
 });
+
+app.get("/api/settings", (_req, res) => {
+    res.json({
+      settings: getSettingsMap(),
+    });
+  });
+  
+  app.put("/api/settings", (req, res) => {
+    const body = req.body as UpdateSettingsRequest;
+  
+    const allowedKeys: Array<keyof UpdateSettingsRequest> = [
+      "provider",
+      "apiBaseUrl",
+      "apiKey",
+      "defaultSavePath",
+      "defaultImageRatio",
+      "defaultLanguage",
+    ];
+  
+    for (const key of allowedKeys) {
+      const value = body[key];
+  
+      if (typeof value === "string") {
+        upsertSetting(key, value);
+      }
+    }
+  
+    res.json({
+      settings: getSettingsMap(),
+    });
+  });
+
 
 app.get("/api/projects", (_req, res) => {
     const rows = db

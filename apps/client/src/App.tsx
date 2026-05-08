@@ -33,9 +33,19 @@ type Project = {
   updatedAt: string;
 };
 
+type AppSettings = {
+  provider: string;
+  apiBaseUrl: string;
+  apiKey: string;
+  defaultSavePath: string;
+  defaultImageRatio: string;
+  defaultLanguage: string;
+};
+
 
 type GenerationTask = {
   id: string;
+  projectId: string | null;
   workflowType: string;
   provider: string;
   prompt: string;
@@ -151,7 +161,18 @@ function App() {
   const [projectName, setProjectName] = useState("");
   const [projectType, setProjectType] = useState("game_ads");
   const [projectDescription, setProjectDescription] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [settingsForm, setSettingsForm] = useState<AppSettings>({
+    provider: "MockProvider",
+    apiBaseUrl: "http://localhost:8787",
+    apiKey: "",
+    defaultSavePath: "",
+    defaultImageRatio: "1:1",
+    defaultLanguage: "zh-CN",
+  });
 
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState("");
 
   const handleGenerateText = async () => {
     setIsGenerating(true);
@@ -164,6 +185,7 @@ function App() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          projectId: selectedProjectId || undefined,
           prompt,
           template: selectedTemplate,
           tone: selectedTone,
@@ -262,6 +284,63 @@ function App() {
       console.error(error);
     }
   };
+  const loadSettings = async () => {
+    setIsLoadingSettings(true);
+    setSettingsMessage("");
+  
+    try {
+      const response = await fetch("http://localhost:8787/api/settings");
+  
+      if (!response.ok) {
+        throw new Error(`Failed to load settings: ${response.status}`);
+      }
+  
+      const data = await response.json();
+      setSettingsForm(data.settings);
+    } catch (error) {
+      console.error(error);
+      setSettingsMessage("读取设置失败，请确认本地 API 已启动。");
+    } finally {
+      setIsLoadingSettings(false);
+    }
+  };
+  
+  const saveSettings = async () => {
+    setIsLoadingSettings(true);
+    setSettingsMessage("");
+  
+    try {
+      const response = await fetch("http://localhost:8787/api/settings", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(settingsForm),
+      });
+  
+      if (!response.ok) {
+        throw new Error(`Failed to save settings: ${response.status}`);
+      }
+  
+      const data = await response.json();
+      setSettingsForm(data.settings);
+      setSettingsMessage("设置已保存到本地 SQLite。");
+    } catch (error) {
+      console.error(error);
+      setSettingsMessage("保存设置失败，请确认本地 API 已启动。");
+    } finally {
+      setIsLoadingSettings(false);
+    }
+  };
+
+  const getProjectName = (projectId: string | null) => {
+    if (!projectId) {
+      return "未绑定项目";
+    }
+  
+    return projects.find((project) => project.id === projectId)?.name || projectId;
+  };
+
   const navItems = [
     { page: "dashboard" as Page, label: "首页", icon: LayoutDashboard },
     { page: "projects" as Page, label: "项目", icon: FolderOpen },
@@ -294,11 +373,17 @@ function App() {
                 
                   if (item.page === "history") {
                     void loadHistoryTasks();
-                  }
-                
-                  if (item.page === "projects" || item.page === "dashboard") {
                     void loadProjects();
                   }
+                
+                  if (item.page === "projects" || item.page === "dashboard" || item.page === "text") {
+                    void loadProjects();
+                  }
+
+                  if (item.page === "settings") {
+                    void loadSettings();
+                  }
+
                 }}
               >
                 <Icon size={18} />
@@ -447,14 +532,29 @@ function App() {
             </header>
 
             <div className="workflow-grid">
-              <div className="workflow-form panel">
-                <div className="section-header">
-                  <h3>创作需求</h3>
-                  <span>Sprint 1 Mock</span>
-                </div>
+            <div className="workflow-form panel">
+  <div className="section-header">
+    <h3>创作需求</h3>
+    <span>Sprint 1 Mock</span>
+  </div>
 
-                <label className="field">
-                  <span>文案模板</span>
+  <label className="field">
+    <span>所属项目</span>
+    <select
+      value={selectedProjectId}
+      onChange={(event) => setSelectedProjectId(event.target.value)}
+    >
+      <option value="">不绑定项目</option>
+      {projects.map((project) => (
+        <option value={project.id} key={project.id}>
+          {project.name}
+        </option>
+      ))}
+    </select>
+  </label>
+
+  <label className="field">
+    <span>文案模板</span>
                   <select
                     value={selectedTemplate}
                     onChange={(event) => setSelectedTemplate(event.target.value)}
@@ -640,6 +740,141 @@ function App() {
   </section>
 )}
 
+{activePage === "settings" && (
+  <section className="settings-page">
+    <header className="topbar">
+      <div>
+        <div className="eyebrow">Settings / SQLite settings</div>
+        <h1>设置</h1>
+      </div>
+      <button className="secondary-button" onClick={loadSettings}>
+        <RefreshCcw size={16} />
+        重新读取
+      </button>
+    </header>
+
+    <div className="settings-grid">
+      <div className="panel">
+        <div className="section-header">
+          <h3>Provider 设置</h3>
+          <span>{isLoadingSettings ? "处理中..." : "本地配置"}</span>
+        </div>
+
+        <label className="field">
+          <span>Provider</span>
+          <select
+            value={settingsForm.provider}
+            onChange={(event) =>
+              setSettingsForm({
+                ...settingsForm,
+                provider: event.target.value,
+              })
+            }
+          >
+            <option value="MockProvider">MockProvider</option>
+            <option value="KaponProvider">KaponProvider</option>
+          </select>
+        </label>
+
+        <label className="field">
+          <span>API Base URL</span>
+          <input
+            value={settingsForm.apiBaseUrl}
+            onChange={(event) =>
+              setSettingsForm({
+                ...settingsForm,
+                apiBaseUrl: event.target.value,
+              })
+            }
+            placeholder="http://localhost:8787"
+          />
+        </label>
+
+        <label className="field">
+          <span>API Key</span>
+          <input
+            value={settingsForm.apiKey}
+            onChange={(event) =>
+              setSettingsForm({
+                ...settingsForm,
+                apiKey: event.target.value,
+              })
+            }
+            placeholder="Kapon API Key 后续填写"
+          />
+        </label>
+
+        <button className="primary-button full-button" onClick={saveSettings}>
+          <Settings size={18} />
+          保存设置
+        </button>
+
+        {settingsMessage && <div className="settings-message">{settingsMessage}</div>}
+      </div>
+
+      <div className="panel">
+        <div className="section-header">
+          <h3>默认参数</h3>
+          <span>后续工作流复用</span>
+        </div>
+
+        <label className="field">
+          <span>本地保存路径</span>
+          <input
+            value={settingsForm.defaultSavePath}
+            onChange={(event) =>
+              setSettingsForm({
+                ...settingsForm,
+                defaultSavePath: event.target.value,
+              })
+            }
+            placeholder="/Users/yourname/NevixAI"
+          />
+        </label>
+
+        <label className="field">
+          <span>默认图片比例</span>
+          <select
+            value={settingsForm.defaultImageRatio}
+            onChange={(event) =>
+              setSettingsForm({
+                ...settingsForm,
+                defaultImageRatio: event.target.value,
+              })
+            }
+          >
+            <option value="1:1">1:1</option>
+            <option value="9:16">9:16</option>
+            <option value="16:9">16:9</option>
+            <option value="4:5">4:5</option>
+          </select>
+        </label>
+
+        <label className="field">
+          <span>默认语言</span>
+          <select
+            value={settingsForm.defaultLanguage}
+            onChange={(event) =>
+              setSettingsForm({
+                ...settingsForm,
+                defaultLanguage: event.target.value,
+              })
+            }
+          >
+            <option value="zh-CN">中文</option>
+            <option value="en-US">English</option>
+            <option value="es-ES">Español</option>
+          </select>
+        </label>
+
+        <div className="settings-note">
+          第一阶段这些设置写入 SQLite。后续接 Kapon API、云端账号和多模型 Provider 时继续复用。
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
 {activePage === "history" && (
   <section className="history-page">
     <header className="topbar">
@@ -679,7 +914,10 @@ function App() {
               </div>
 
               <h3>{task.inputParams.template || "文案生成任务"}</h3>
-              <p>{task.prompt}</p>
+<p>{task.prompt}</p>
+<div className="history-project">
+  项目：{getProjectName(task.projectId)}
+</div>
 
               <div className="history-time">
                 创建时间：{new Date(task.createdAt).toLocaleString()}
@@ -706,7 +944,8 @@ function App() {
 {activePage !== "dashboard" &&
   activePage !== "projects" &&
   activePage !== "text" &&
-  activePage !== "history" && (
+  activePage !== "history" &&
+  activePage !== "settings" && (
     <section className="placeholder-page">
       <div className="empty-state">
         <Sparkles size={36} />
